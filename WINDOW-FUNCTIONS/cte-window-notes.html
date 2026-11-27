@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>👽 CTE + Window Functions: Notes and Tasks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Exo+2:wght@300;400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#03060a; --panel:rgba(8,22,18,.72); --line:rgba(57,255,20,.22);
+  --neon:#39ff14; --neon2:#00f5d4; --violet:#b967ff; --pink:#ff3cac;
+  --text:#d6ffe0; --muted:#7fae8c; --code:#020905;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16.5px/1.7 "Exo 2",system-ui,sans-serif;overflow-x:hidden}
+#stars{position:fixed;inset:0;z-index:-2}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at 80% -10%,rgba(185,103,255,.18),transparent 55%),
+             radial-gradient(ellipse at 0% 110%,rgba(57,255,20,.12),transparent 50%),
+             repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
+header{min-height:78vh;display:grid;place-items:center;text-align:center;padding:60px 20px 30px}
+.ufo{width:220px;animation:hover 4s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(57,255,20,.55))}
+.beam{width:240px;height:150px;margin:-14px auto 0;clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);
+  background:linear-gradient(rgba(57,255,20,.45),rgba(57,255,20,0));animation:beam 4s ease-in-out infinite}
+@keyframes hover{50%{transform:translateY(-14px) rotate(-2deg)}}
+@keyframes beam{50%{opacity:.45;transform:scaleX(.9)}}
+.tag{font:600 12px "JetBrains Mono",monospace;letter-spacing:.35em;color:var(--neon2);text-transform:uppercase}
+h1.hero{font:900 clamp(2.2rem,6vw,4.4rem)/1.05 Orbitron,sans-serif;margin:.3em 0 .2em;letter-spacing:.04em;
+  background:linear-gradient(90deg,var(--neon),var(--neon2),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);max-width:620px;margin:0 auto 26px}
+.btn{display:inline-block;font:700 13px Orbitron,sans-serif;letter-spacing:.15em;color:#021;background:var(--neon);
+  padding:14px 26px;border-radius:40px;text-decoration:none;box-shadow:0 0 22px rgba(57,255,20,.6);transition:.25s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 0 36px rgba(57,255,20,.9)}
+.wrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:40px;max-width:1240px;margin:0 auto;padding:0 24px 80px}
+nav{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow:auto;
+  border:1px solid var(--line);border-radius:16px;background:var(--panel);backdrop-filter:blur(8px);padding:18px}
+nav h4{font:700 12px Orbitron;letter-spacing:.25em;color:var(--neon2);margin:0 0 12px}
+nav a{display:block;color:var(--muted);text-decoration:none;font-size:14px;padding:6px 10px;border-left:2px solid transparent;border-radius:4px;transition:.2s}
+nav a:hover,nav a.on{color:var(--neon);border-left-color:var(--neon);background:rgba(57,255,20,.06)}
+main{min-width:0}
+main h1{display:none}
+main h2{font:700 1.55rem Orbitron,sans-serif;color:var(--neon);margin:2.4em 0 .7em;padding-top:10px;letter-spacing:.03em;
+  text-shadow:0 0 14px rgba(57,255,20,.45);scroll-margin-top:20px}
+main h2::before{content:"◉ ";color:var(--violet);text-shadow:0 0 10px var(--violet)}
+main h3{font:600 1.15rem Orbitron,sans-serif;color:var(--neon2);margin:1.8em 0 .5em}
+main strong{color:#fff}
+code.i{font:500 .88em "JetBrains Mono",monospace;background:rgba(185,103,255,.14);color:#e2c6ff;padding:2px 7px;border-radius:6px;border:1px solid rgba(185,103,255,.25)}
+hr{border:0;height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent);margin:40px 0}
+blockquote{margin:18px 0;padding:14px 18px;border-left:3px solid var(--pink);background:rgba(255,60,172,.07);border-radius:0 12px 12px 0}
+blockquote p{margin:.3em 0}
+.tbl{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{font:700 12px Orbitron;letter-spacing:.12em;text-transform:uppercase;color:var(--neon);background:rgba(57,255,20,.07);text-align:left}
+th,td{padding:11px 15px;border-bottom:1px solid rgba(57,255,20,.1)}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:rgba(0,245,212,.05)}
+.code{position:relative;margin:18px 0;border:1px solid var(--line);border-radius:14px;background:var(--code);
+  box-shadow:0 10px 40px rgba(0,0,0,.5),inset 0 0 30px rgba(57,255,20,.04)}
+.code .bar{display:flex;align-items:center;gap:7px;padding:9px 14px;border-bottom:1px solid var(--line);font:600 11px "JetBrains Mono";color:var(--muted);letter-spacing:.15em}
+.code .bar i{width:10px;height:10px;border-radius:50%;background:var(--pink)}
+.code .bar i:nth-child(2){background:#ffd23f}.code .bar i:nth-child(3){background:var(--neon)}
+.code .bar span{margin-left:8px}
+.copy{margin-left:auto;font:700 11px Orbitron;letter-spacing:.12em;color:var(--neon);background:transparent;border:1px solid var(--neon);
+  border-radius:20px;padding:5px 13px;cursor:pointer;transition:.2s}
+.copy:hover{background:var(--neon);color:#021;box-shadow:0 0 14px var(--neon)}
+.copy.ok{background:var(--neon2);border-color:var(--neon2);color:#021}
+pre{margin:0;padding:16px 18px;overflow-x:auto;font:400 13.5px/1.65 "JetBrains Mono",monospace;color:#c8ffd4}
+.k{color:var(--neon2);font-weight:600}.s{color:#ffd23f}.n{color:var(--pink)}.c{color:#5c8a6a;font-style:italic}.f{color:var(--violet)}
+details{border:1px dashed var(--violet);border-radius:14px;padding:6px 18px;margin:18px 0;background:rgba(185,103,255,.05)}
+summary{cursor:pointer;font:700 14px Orbitron;letter-spacing:.1em;color:var(--violet);padding:10px 0}
+footer{text-align:center;color:var(--muted);font:500 12px "JetBrains Mono";letter-spacing:.2em;padding:30px 0 50px}
+#prog{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--neon),var(--violet));box-shadow:0 0 10px var(--neon);z-index:9;width:0}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}nav{position:static;max-height:none}}
+@media (prefers-reduced-motion:reduce){.ufo,.beam{animation:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<canvas id="stars"></canvas>
+<header>
+  <div>
+    <svg class="ufo" viewBox="0 0 220 110" aria-hidden="true">
+      <ellipse cx="110" cy="42" rx="38" ry="32" fill="rgba(0,245,212,.25)" stroke="#00f5d4" stroke-width="2"/>
+      <circle cx="98" cy="38" r="7" fill="#39ff14"/><circle cx="122" cy="38" r="7" fill="#39ff14"/>
+      <circle cx="99" cy="37" r="2.5" fill="#021"/><circle cx="123" cy="37" r="2.5" fill="#021"/>
+      <path d="M100 52 q10 6 20 0" stroke="#39ff14" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <ellipse cx="110" cy="70" rx="104" ry="24" fill="#0d2a20" stroke="#39ff14" stroke-width="2.5"/>
+      <ellipse cx="110" cy="64" rx="80" ry="10" fill="rgba(57,255,20,.15)"/>
+      <circle cx="40" cy="74" r="5" fill="#ff3cac"/><circle cx="75" cy="82" r="5" fill="#ffd23f"/>
+      <circle cx="110" cy="85" r="5" fill="#39ff14"/><circle cx="145" cy="82" r="5" fill="#ffd23f"/><circle cx="180" cy="74" r="5" fill="#ff3cac"/>
+    </svg>
+    <div class="beam"></div>
+    <div class="tag">// incoming transmission · sql sector · notes + 14 tasks</div>
+    <h1 class="hero">CTE + WINDOW<br>FUNCTIONS</h1>
+    <p class="sub">Earthlings, here is everything from the CTE and window function classes in one place: short notes, the traps interviewers love, and 14 tasks with hidden answers.</p>
+    <a class="btn" href="#content">BEAM ME IN ↓</a>
+  </div>
+</header>
+<div class="wrap" id="content">
+  <nav id="toc"><h4>◈ MISSION LOG</h4></nav>
+  <main id="doc"></main>
+</div>
+<footer>👽 END OF TRANSMISSION · TAKE ME TO YOUR <span style="color:#39ff14">LEADER</span>BOARD</footer>
+<script type="text/plain" id="md">
+# CTE + Window Functions: Notes and Tasks
+
+## 0. Dataset (run this first)
+
+Same data as the class files: `employees` (15 rows, including the 3 extra rows added for ties) and `sales` (16 rows).
+
+```sql
+DROP TABLE IF EXISTS sales, employees CASCADE;           -- clean start
+
+CREATE TABLE employees (
+    emp_id      INT PRIMARY KEY,                          -- unique id
+    emp_name    VARCHAR(50) NOT NULL,                     -- name
+    department  VARCHAR(30),                              -- Management / Sales / Tech / HR
+    city        VARCHAR(30),                              -- office city
+    salary      NUMERIC(10,2),                            -- monthly salary (INR)
+    manager_id  INT REFERENCES employees(emp_id),         -- boss's emp_id (NULL = CEO)
+    join_date   DATE                                      -- joining date
+);
+
+INSERT INTO employees VALUES
+(1,  'Rajesh Khanna', 'Management', 'Gurugram',  250000, NULL, '2018-04-01'),
+(2,  'Neha Sharma',   'Sales',      'Delhi',     120000, 1,    '2019-06-15'),
+(3,  'Amit Verma',    'Tech',       'Bengaluru', 150000, 1,    '2019-01-10'),
+(4,  'Pooja Iyer',    'Sales',      'Mumbai',     65000, 2,    '2021-03-12'),
+(5,  'Rahul Gupta',   'Sales',      'Delhi',      58000, 2,    '2022-07-01'),
+(6,  'Sneha Reddy',   'Tech',       'Hyderabad',  95000, 3,    '2018-11-20'),
+(7,  'Karan Mehta',   'Tech',       'Bengaluru',  88000, 3,    '2021-11-05'),
+(8,  'Divya Nair',    'Tech',       'Pune',       60000, 6,    '2023-02-14'),
+(9,  'Arjun Singh',   'HR',         'Gurugram',   70000, 1,    '2020-05-18'),
+(10, 'Meera Joshi',   'HR',         'Noida',      45000, 9,    '2023-08-01'),
+(11, 'Vikas Yadav',   'Sales',      'Mumbai',     52000, 4,    '2024-01-10'),
+(12, 'Ananya Das',    'Tech',       'Pune',       55000, 6,    '2024-04-22'),
+(13, 'Aman Pathak',   'Sales',      'Mumbai',     65000, 2,    '2021-03-12'),
+(14, 'Saroj Gupta',   'Sales',      'Delhi',      58000, 2,    '2022-07-01'),
+(15, 'Vikas Khanna',  'Sales',      'Mumbai',     52000, 4,    '2024-01-10');
+
+CREATE TABLE sales (
+    sale_id    INT PRIMARY KEY,                           -- unique id
+    emp_id     INT REFERENCES employees(emp_id),          -- who sold
+    sale_date  DATE,                                      -- when
+    region     VARCHAR(20),                               -- North / West
+    amount     NUMERIC(10,2)                              -- value (INR)
+);
+
+INSERT INTO sales VALUES
+(1,  2,  '2025-01-05', 'North', 45000), (2,  4,  '2025-01-12', 'West',  32000),
+(3,  5,  '2025-01-20', 'North', 28000), (4,  11, '2025-01-25', 'West',  15000),
+(5,  2,  '2025-02-03', 'North', 52000), (6,  4,  '2025-02-10', 'West',  41000),
+(7,  5,  '2025-02-18', 'North', 19000), (8,  11, '2025-02-22', 'West',  22000),
+(9,  2,  '2025-03-04', 'North', 38000), (10, 4,  '2025-03-11', 'West',  47000),
+(11, 5,  '2025-03-19', 'North', 33000), (12, 11, '2025-03-27', 'West',  26000),
+(13, 2,  '2025-04-02', 'North', 61000), (14, 4,  '2025-04-09', 'West',  29000),
+(15, 5,  '2025-04-15', 'North', 24000), (16, 11, '2025-04-28', 'West',  31000);
+```
+
+---
+
+## 1. CTE: Quick Notes
+
+**CTE (Common Table Expression)** = a temporary, named result that lives for **one query only**. Made with `WITH`.
+
+> **Analogy:** a rough notebook page. You do a small calculation, give it a name, and use that name in the main query like a table.
+
+```sql
+with cte_name as (            -- name the temporary result
+    select ...                -- any normal query
+)
+select * from cte_name;       -- main query MUST come right after
+```
+
+| Point                 | Remember                                                        |
+|-----------------------|-----------------------------------------------------------------|
+| Brackets              | Round `( )`, never curly `{ }`                                  |
+| Multiple CTEs         | `WITH` once, then `cte1 as (...), cte2 as (...)`, with no comma after the last one |
+| Chaining              | A later CTE can read an earlier CTE                             |
+| Reuse                 | The same CTE can be used many times in the main query          |
+| Lifetime              | One statement only, not saved like a table or view              |
+| vs Subquery           | Same result. A CTE reads top-down (steps), a subquery reads inside-out |
+
+### Pattern: compare each row with its group's value
+
+```sql
+with dept_avg as (                                   -- step 1: avg per department
+    select department, avg(salary) as avg_sal
+    from employees
+    group by department
+)
+select e.emp_name, e.salary, round(d.avg_sal) as dept_avg   -- step 2: compare
+from employees e
+join dept_avg d on e.department = d.department       -- attach own department's avg
+where e.salary > d.avg_sal;                          -- above-average earners
+```
+
+### Pattern: attach a single total to every row (multiple CTEs + CROSS JOIN)
+
+```sql
+with emp_sales as (select emp_id, sum(amount) as total_sales from sales group by emp_id),   -- CTE 1
+     company_total as (select sum(amount) as grand_total from sales)                       -- CTE 2 (1 row)
+select es.emp_id,
+       round(es.total_sales * 100.0 / ct.grand_total, 2) as pct_share   -- 100.0 avoids integer division
+from emp_sales es
+cross join company_total ct;                                           -- 1-row CTE stuck to every row
+```
+
+---
+
+## 2. Window Functions: Quick Notes
+
+A **window function** calculates across a group of rows **without collapsing them**. Every row stays and gets a new column.
+
+```sql
+function_name() OVER (
+    PARTITION BY col        -- optional: split into groups (rows are NOT removed)
+    ORDER BY col            -- optional: order inside each group
+    ROWS BETWEEN ...        -- optional: frame = exactly which rows to look at
+)
+```
+
+### GROUP BY vs PARTITION BY
+
+| GROUP BY                          | PARTITION BY (window)                         |
+|-----------------------------------|-----------------------------------------------|
+| 1 row per group                   | All rows stay                                 |
+| Lose individual details           | Group result shown next to each row           |
+| `avg(salary) ... group by dept`   | `avg(salary) over (partition by dept)`        |
+
+### Ranking trio (salaries 100, 90, 90, 80)
+
+| Function       | Result      | Use when                                  |
+|----------------|-------------|-------------------------------------------|
+| `ROW_NUMBER()` | 1, 2, 3, 4  | Need unique numbers (dedup, top 1 per group) |
+| `RANK()`       | 1, 2, 2, 4  | Competition style (gaps after ties)       |
+| `DENSE_RANK()` | 1, 2, 2, 3  | "Nth highest salary" (no gaps)            |
+
+### Other functions
+
+| Function                    | What it does                                   |
+|-----------------------------|------------------------------------------------|
+| `NTILE(n)`                  | Splits rows into n buckets (15 rows, 4 buckets → 4, 4, 4, 3) |
+| `LAG(col)` / `LEAD(col)`    | Previous / next row's value (NULL at the edges) |
+| `LAG(col, 2)`, `LAG(col, 1, 0)` | 2 rows back / use 0 instead of NULL        |
+| `SUM() OVER (ORDER BY ...)` | Running total                                  |
+| `FIRST_VALUE(col)`          | First value in the window                      |
+| `LAST_VALUE(col)`           | Last value: **needs a full frame**             |
+| `NTH_VALUE(col, n)`         | Nth value in the window                        |
+| `COUNT/MIN/MAX/AVG OVER`    | Group stats on every row                       |
+
+### The LAST_VALUE trap (interview favourite)
+
+When `ORDER BY` is inside `OVER`, the default frame is **"from the first row up to the current row"**. So `last_value()` returns the current row itself. Fix it with a full frame:
+
+```sql
+last_value(salary) over (
+    partition by department
+    order by salary desc
+    rows between unbounded preceding        -- from the first row of the group
+         and unbounded following            -- to the last row of the group
+) as lowest_salary
+```
+
+### Filtering on a window function = CTE + WHERE
+
+Window functions run **after** `WHERE`, so `WHERE rnk <= 2` fails in the same query. Wrap the query in a CTE:
+
+```sql
+with ranked as (
+    select emp_name, department, salary,
+           dense_rank() over (partition by department order by salary desc) as rnk
+    from employees
+)
+select * from ranked where rnk <= 2;        -- top 2 per department
+```
+
+### SQL order of execution (why the rule above exists)
+
+```
+FROM → WHERE → GROUP BY → HAVING → WINDOW FUNCTIONS → SELECT → ORDER BY → LIMIT
+```
+
+---
+
+## 3. Tasks
+
+Try every task yourself first, then open the answers.
+
+### Level 1: CTE
+
+1. Using a CTE, find the **total salary bill of each department** and show only departments where it is above ₹2,00,000.
+2. Using **two CTEs**, show departments whose **average salary is higher than the company average**.
+3. Using a CTE, show the **total sales of each region** and each region's **% share** of total sales.
+4. Using a CTE (self-join inside), show every employee with their **manager's name**.
+
+### Level 2: Window Functions
+
+5. **Rank employees by salary within each department** using `DENSE_RANK`.
+6. Find the **3rd highest salary** in the company (`DENSE_RANK` + CTE).
+7. For every sale, show the **previous sale amount of the same employee** and the **difference**.
+8. Show a **company-wide running total** of sales by date.
+9. Show each employee's salary as a **% of their department's total salary**.
+10. Show how much **less each employee earns than the top earner** of their department (`FIRST_VALUE`).
+11. Show the **2nd highest salary of each department** next to every employee (`NTH_VALUE`).
+
+### Level 3: CTE + Window (interview style)
+
+12. Show **monthly total sales** and the **month-on-month growth %**.
+13. Find the **top sales person of each month** (by total amount).
+14. Find **duplicate salaries in the Sales team**: list everyone except the first person (lowest `emp_id`) at each salary.
+
+<details>
+<summary><b>Answers: Level 1</b></summary>
+
+```sql
+-- Task 1: department salary bill above 2 lakh
+with dept_bill as (
+    select department, sum(salary) as total_bill   -- total salary per department
+    from employees
+    group by department
+)
+select * from dept_bill
+where total_bill > 200000                          -- filter on the aggregated value
+order by total_bill desc;
+```
+
+```sql
+-- Task 2: departments above company average
+with dept_avg as (
+    select department, avg(salary) as avg_sal      -- avg per department
+    from employees group by department
+),
+company_avg as (
+    select avg(salary) as comp_avg from employees  -- one row: company average
+)
+select d.department, round(d.avg_sal) as dept_avg, round(c.comp_avg) as company_avg
+from dept_avg d
+cross join company_avg c                           -- attach company avg to every department
+where d.avg_sal > c.comp_avg;
+```
+
+```sql
+-- Task 3: region share %
+with region_sales as (
+    select region, sum(amount) as total            -- total per region
+    from sales group by region
+),
+grand as (
+    select sum(amount) as grand_total from sales   -- total of all sales
+)
+select r.region, r.total,
+       round(r.total * 100.0 / g.grand_total, 2) as pct_share
+from region_sales r cross join grand g;
+```
+
+```sql
+-- Task 4: employee with manager name
+with emp_mgr as (
+    select e.emp_name as employee,
+           m.emp_name as manager                   -- name from the same table, second copy
+    from employees e
+    left join employees m on e.manager_id = m.emp_id   -- left join keeps the CEO (manager = NULL)
+)
+select * from emp_mgr order by manager nulls first;
+```
+
+</details>
+
+<details>
+<summary><b>Answers: Level 2</b></summary>
+
+```sql
+-- Task 5: rank within department
+select emp_name, department, salary,
+       dense_rank() over (partition by department   -- ranking restarts per department
+                          order by salary desc) as dept_rank
+from employees;
+```
+
+```sql
+-- Task 6: 3rd highest salary (answer: 120000, Neha Sharma)
+with ranked as (
+    select emp_name, salary,
+           dense_rank() over (order by salary desc) as rnk   -- no gaps, so 3 = 3rd distinct salary
+    from employees
+)
+select * from ranked where rnk = 3;
+```
+
+```sql
+-- Task 7: previous sale of the same employee
+select emp_id, sale_date, amount,
+       lag(amount) over (partition by emp_id order by sale_date) as prev_amount,          -- previous sale
+       amount - lag(amount) over (partition by emp_id order by sale_date) as difference   -- change
+from sales;
+```
+
+```sql
+-- Task 8: company running total
+select sale_date, amount,
+       sum(amount) over (order by sale_date) as running_total    -- no partition = whole company
+from sales;
+```
+
+```sql
+-- Task 9: % of department salary
+select emp_name, department, salary,
+       round(salary * 100.0 / sum(salary) over (partition by department), 2) as pct_of_dept
+from employees;
+```
+
+```sql
+-- Task 10: gap from department top earner
+select emp_name, department, salary,
+       first_value(salary) over (partition by department order by salary desc)
+         - salary as gap_from_top                                  -- 0 for the top earner
+from employees;
+```
+
+```sql
+-- Task 11: 2nd highest salary in each department
+select emp_name, department, salary,
+       nth_value(salary, 2) over (
+           partition by department
+           order by salary desc
+           rows between unbounded preceding and unbounded following   -- full frame, like last_value
+       ) as second_highest
+from employees;
+-- Note: Sales has 65000 twice, so the "2nd value" is also 65000. Use DENSE_RANK if you need the 2nd DISTINCT salary.
+```
+
+</details>
+
+<details>
+<summary><b>Answers: Level 3</b></summary>
+
+```sql
+-- Task 12: month-on-month growth
+with monthly as (
+    select date_trunc('month', sale_date)::date as month,   -- 1st of each month
+           sum(amount) as month_sales
+    from sales group by 1
+)
+select month, month_sales,
+       lag(month_sales) over (order by month) as prev_month,
+       round((month_sales - lag(month_sales) over (order by month)) * 100.0
+             / lag(month_sales) over (order by month), 2) as growth_pct   -- Jan = NULL
+from monthly;
+```
+
+```sql
+-- Task 13: top sales person each month
+with monthly_emp as (
+    select date_trunc('month', s.sale_date)::date as month,
+           e.emp_name,
+           sum(s.amount) as total
+    from sales s join employees e on e.emp_id = s.emp_id
+    group by 1, 2
+),
+ranked as (
+    select *, rank() over (partition by month order by total desc) as rnk   -- rank inside each month
+    from monthly_emp
+)
+select month, emp_name, total from ranked where rnk = 1 order by month;
+```
+
+```sql
+-- Task 14: duplicate salaries in Sales
+with numbered as (
+    select emp_id, emp_name, salary,
+           row_number() over (partition by salary order by emp_id) as rn   -- 1 = first person at that salary
+    from employees
+    where department = 'Sales'
+)
+select * from numbered where rn > 1;     -- Aman Pathak, Saroj Gupta, Vikas Khanna
+```
+
+</details>
+
+---
+
+## 4. One-Minute Revision
+
+- **CTE** = `WITH name AS (...)`, used once, for readable steps and reuse.
+- **Window** = `func() OVER (PARTITION BY ... ORDER BY ...)`, keeps every row.
+- **ROW_NUMBER** unique · **RANK** gaps · **DENSE_RANK** no gaps.
+- **LAG/LEAD** previous/next row · **SUM OVER ORDER BY** running total.
+- **LAST_VALUE / NTH_VALUE** need `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`.
+- **Filter on a window result?** Put it in a CTE, then use `WHERE` outside.
+</script>
+<script>
+/* tiny markdown renderer (covers what these notes use) */
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const inline=s=>s.split(/(`[^`]+`)/g).map(p=>p.length>1&&p.startsWith("`")&&p.endsWith("`")
+  ? `<code class="i">${esc(p.slice(1,-1))}</code>`
+  : esc(p).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")).join("");
+const KW="ROWS|BETWEEN|UNBOUNDED|PRECEDING|FOLLOWING|CURRENT|ROW|LEFT|NULLS|FIRST|CASE|WHEN|THEN|END|WITH|RECURSIVE|AS|SELECT|FROM|WHERE|JOIN|ON|GROUP|BY|ORDER|DESC|ASC|UNION|ALL|INSERT|INTO|VALUES|CREATE|TABLE|DROP|IF|EXISTS|CASCADE|PRIMARY|KEY|REFERENCES|NOT|NULL|IS|AND|OR|CROSS|OVER|PARTITION|INT|VARCHAR|NUMERIC|DATE|TEXT|INTERVAL";
+const FN="NTILE|FIRST_VALUE|LAST_VALUE|NTH_VALUE|SUM|AVG|MAX|MIN|COUNT|ROUND|DENSE_RANK|RANK|ROW_NUMBER|LAG|LEAD|DATE_TRUNC|TO_CHAR|REPEAT";
+const sqlRe=new RegExp(`(--[^\\n]*)|('(?:[^']|'')*')|\\b(${FN})(?=\\s*\\()|\\b(${KW})\\b|\\b(\\d+(?:\\.\\d+)?)\\b`,"gi");
+function hl(code){
+  let out="",last=0,m;sqlRe.lastIndex=0;
+  while((m=sqlRe.exec(code))){
+    out+=esc(code.slice(last,m.index));
+    const cls=m[1]?"c":m[2]?"s":m[3]?"f":m[4]?"k":"n";
+    out+=`<span class="${cls}">${esc(m[0])}</span>`;last=sqlRe.lastIndex;
+  }
+  return out+esc(code.slice(last));
+}
+const slug=t=>t.toLowerCase().replace(/[^\w]+/g,"-").replace(/^-|-$/g,"");
+function render(md){
+  const L=md.replace(/\r/g,"").split("\n");let h="",i=0,para=[];
+  const flush=()=>{if(para.length){h+=`<p>${inline(para.join(" "))}</p>`;para=[];}};
+  const isList=s=>/^\s*(-|\d+\.)\s/.test(s);
+  while(i<L.length){
+    const l=L[i];
+    if(l.startsWith("```")){flush();const lang=l.slice(3).trim()||"text";const buf=[];i++;
+      while(i<L.length&&!L[i].startsWith("```"))buf.push(L[i++]);i++;
+      const body=buf.join("\n");
+      h+=`<div class="code"><div class="bar"><i></i><i></i><i></i><span>${lang.toUpperCase()}</span><button class="copy">COPY</button></div><pre><code>${lang==="sql"?hl(body):esc(body)}</code></pre><textarea hidden>${esc(body)}</textarea></div>`;continue;}
+    const hm=l.match(/^(#{1,6})\s+(.*)/);
+    if(hm){flush();const n=hm[1].length,t=hm[2];h+=`<h${n} id="${slug(t)}">${inline(t)}</h${n}>`;i++;continue;}
+    if(/^---\s*$/.test(l)){flush();h+="<hr>";i++;continue;}
+    if(l.startsWith(">")){flush();const b=[];while(i<L.length&&L[i].startsWith(">"))b.push(L[i++].replace(/^>\s?/,""));
+      h+=`<blockquote>${b.map(x=>`<p>${inline(x)}</p>`).join("")}</blockquote>`;continue;}
+    if(l.startsWith("|")){flush();const rows=[];while(i<L.length&&L[i].startsWith("|"))rows.push(L[i++]);
+      const cells=r=>r.trim().replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
+      h+=`<div class="tbl"><table><thead><tr>${cells(rows[0]).map(c=>`<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${
+        rows.slice(2).map(r=>`<tr>${cells(r).map(c=>`<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;continue;}
+    if(isList(l)){flush();const ol=/^\s*\d+\./.test(l);const it=[];
+      while(i<L.length&&isList(L[i]))it.push(L[i++].replace(/^\s*(-|\d+\.)\s/,""));
+      h+=`<${ol?"ol":"ul"}>${it.map(x=>`<li>${inline(x)}</li>`).join("")}</${ol?"ol":"ul"}>`;continue;}
+    if(/^<\/?(details|summary)/.test(l.trim())){flush();h+=l;i++;continue;}
+    if(!l.trim()){flush();i++;continue;}
+    para.push(l);i++;
+  }
+  flush();return h;
+}
+const doc=document.getElementById("doc");
+doc.innerHTML=render(document.getElementById("md").textContent);
+/* copy buttons */
+doc.querySelectorAll(".copy").forEach(b=>b.onclick=()=>{
+  const t=b.closest(".code").querySelector("textarea").value;
+  const done=()=>{b.textContent="COPIED ✓";b.classList.add("ok");setTimeout(()=>{b.textContent="COPY";b.classList.remove("ok")},1600)};
+  const fallback=()=>{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();done();};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fallback);else fallback();
+});
+/* table of contents + progress bar */
+const toc=document.getElementById("toc"),hs=[...doc.querySelectorAll("h2")];
+hs.forEach(x=>{const a=document.createElement("a");a.href="#"+x.id;a.textContent=x.textContent;toc.appendChild(a)});
+const links=[...toc.querySelectorAll("a")];
+addEventListener("scroll",()=>{
+  const p=scrollY/(document.documentElement.scrollHeight-innerHeight);document.getElementById("prog").style.width=(p*100)+"%";
+  let cur=0;hs.forEach((x,k)=>{if(x.getBoundingClientRect().top<140)cur=k});
+  links.forEach((a,k)=>a.classList.toggle("on",k===cur));
+},{passive:true});
+/* starfield */
+const c=document.getElementById("stars"),x=c.getContext("2d");let S=[];
+const size=()=>{c.width=innerWidth;c.height=innerHeight;S=Array.from({length:Math.min(260,innerWidth/4)},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.4+.2,v:Math.random()*.35+.05,t:Math.random()*6}))};
+size();addEventListener("resize",size);
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+(function loop(){x.clearRect(0,0,c.width,c.height);
+  S.forEach(s=>{s.t+=.03;if(!still){s.y+=s.v;if(s.y>c.height)s.y=0}
+    x.globalAlpha=.4+Math.sin(s.t)*.35;x.fillStyle=s.r>1.2?"#39ff14":"#cfffe0";x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill()});
+  requestAnimationFrame(loop)})();
+</script>
+</body>
+</html>
