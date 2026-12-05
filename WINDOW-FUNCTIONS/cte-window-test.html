@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CTE &amp; Window Functions – Practice Test</title>
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#ffffff; --ink:#1d1f24; --muted:#5d6370; --line:#e3e1da;
+    --accent:#1f6f5c; --accent-soft:#e3f1ec; --warn:#9a5b00; --warn-soft:#fdf1dc;
+    --code-bg:#1e2430; --code-ink:#e6e9ef; --chip:#eef0f4;
+    --mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#14161b; --card:#1c1f26; --ink:#e7e9ee; --muted:#a0a6b3; --line:#2c303a;
+      --accent:#5cc3a5; --accent-soft:#1d3029; --warn:#f0b55a; --warn-soft:#33291a; --chip:#262a33; --code-bg:#0f1218; }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth; scroll-padding-top:80px}
+  body{margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 var(--sans)}
+  header.top{position:sticky; top:0; z-index:10; background:var(--card); border-bottom:1px solid var(--line)}
+  .top-in{max-width:1000px; margin:0 auto; padding:12px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap}
+  .top-in h1{font-size:1.05rem; margin:0; flex:1 1 auto}
+  .progress{display:flex; align-items:center; gap:10px; font-size:.9rem; color:var(--muted)}
+  .bar{width:140px; height:8px; background:var(--chip); border-radius:99px; overflow:hidden}
+  .bar i{display:block; height:100%; width:0; background:var(--accent); transition:width .3s}
+  nav.jump{display:flex; gap:6px; flex-wrap:wrap}
+  nav.jump a{font-size:.85rem; text-decoration:none; color:var(--accent); padding:4px 10px; border:1px solid var(--line); border-radius:99px}
+  main{max-width:1000px; margin:0 auto; padding:24px 20px 80px}
+  h2{font-size:1.5rem; margin:40px 0 8px}
+  h3{font-size:1.1rem; margin:24px 0 8px}
+  p.lead{color:var(--muted); margin-top:0}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin:14px 0}
+  .rules li{margin:4px 0}
+  code{font-family:var(--mono); font-size:.88em; background:var(--chip); padding:1px 5px; border-radius:4px}
+  pre{background:var(--code-bg); color:var(--code-ink); padding:16px; border-radius:10px; overflow:auto; font:13.5px/1.55 var(--mono); margin:0}
+  .pre-wrap{position:relative}
+  .copy{position:absolute; top:10px; right:10px; font:600 .8rem var(--sans); padding:6px 12px; border-radius:6px; border:0; background:var(--accent); color:#fff; cursor:pointer}
+  .tbl-wrap{overflow-x:auto; border:1px solid var(--line); border-radius:10px}
+  table{border-collapse:collapse; width:100%; font-size:.88rem; background:var(--card)}
+  th,td{padding:7px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap}
+  th{background:var(--chip); font-weight:600}
+  td.num{text-align:right; font-variant-numeric:tabular-nums}
+  tr:last-child td{border-bottom:0}
+  .cols{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px; font-size:.92rem}
+  .cols div{background:var(--chip); padding:10px 12px; border-radius:8px}
+  .cols b{font-family:var(--mono); font-size:.9em}
+  .filters{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 4px}
+  .filters button{font:500 .88rem var(--sans); padding:6px 14px; border-radius:99px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer}
+  .filters button.on{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .task{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin:14px 0; transition:border-color .2s}
+  .task.done{border-color:var(--accent)}
+  .t-head{display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap}
+  .t-no{font:700 .95rem var(--mono); background:var(--ink); color:var(--card); border-radius:8px; padding:2px 9px; flex:none}
+  .t-title{font-weight:600; flex:1 1 300px}
+  .tags{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 0}
+  .tag{font-size:.75rem; padding:2px 9px; border-radius:99px; background:var(--chip); color:var(--muted)}
+  .tag.basic{background:var(--accent-soft); color:var(--accent); font-weight:600}
+  .tag.inter{background:var(--warn-soft); color:var(--warn); font-weight:600}
+  .task p{margin:10px 0}
+  .expect{font-size:.9rem; color:var(--muted); border-left:3px solid var(--line); padding-left:10px}
+  .hint-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
+  .hint-row button, .done-btn{font:500 .85rem var(--sans); padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer}
+  .hint{display:none; margin-top:10px; padding:10px 14px; border-radius:8px; background:var(--warn-soft); font-size:.93rem}
+  .hint.show{display:block}
+  .hint b{color:var(--warn)}
+  textarea{width:100%; min-height:90px; margin-top:12px; font:13.5px/1.5 var(--mono); padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); resize:vertical}
+  .done-btn.on{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .t-foot{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:8px; font-size:.82rem; color:var(--muted)}
+  .ref{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; font-size:.9rem}
+  .ref div{background:var(--chip); padding:10px 12px; border-radius:8px}
+  .ref code{background:transparent; padding:0}
+  footer{text-align:center; color:var(--muted); font-size:.85rem; padding:30px}
+  @media (max-width:600px){
+    body{font-size:15px}
+    .top-in{padding:10px 14px}
+    main{padding:16px 14px 60px}
+    .bar{width:90px}
+    .task{padding:14px}
+    h2{font-size:1.3rem}
+  }
+  @media print{
+    header.top,.filters,.hint-row,.done-btn,.copy,textarea{display:none !important}
+    .hint{display:block !important}
+    .task{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <h1>CTE &amp; Window Functions · Practice Test</h1>
+    <div class="progress"><span id="pText">0 / 20 done</span><div class="bar"><i id="pBar"></i></div></div>
+    <nav class="jump"><a href="#rules">Rules</a><a href="#dataset">Dataset</a><a href="#tasks">Tasks</a></nav>
+  </div>
+</header>
+
+<main>
+
+  <section id="rules">
+    <h2>Before you start</h2>
+    <p class="lead">This test is based on our CTE and window functions classes. It uses a new dataset, so don't copy queries from class – write them yourself.</p>
+    <div class="card">
+      <ul class="rules">
+        <li><b>Database:</b> PostgreSQL (pgAdmin). Run the dataset script below once and then start.</li>
+        <li><b>Tasks 1–8 are basic</b> and <b>tasks 9–20 are intermediate</b>. Do them in order, as each one builds on the earlier ones.</li>
+        <li>Try every task on your own first. Open <b>Hint 1</b> only if you are stuck, and open <b>Hint 2</b> after that.</li>
+        <li>Each task shows the <b>expected output</b>. Match your result with it to check your answer.</li>
+        <li>Type your query in the box under each task. It is saved in this browser only, so you can close the page and come back later.</li>
+        <li>Wherever a task says "use a CTE", it means you have to use <code>WITH</code>. A subquery won't count.</li>
+      </ul>
+    </div>
+
+    <h3>Quick recall</h3>
+    <div class="ref">
+      <div><b>CTE</b><br><code>WITH name AS ( … ) SELECT … FROM name;</code></div>
+      <div><b>Multiple CTEs</b><br><code>WITH a AS (…), b AS (…) SELECT …</code></div>
+      <div><b>Window</b><br><code>fn() OVER (PARTITION BY … ORDER BY …)</code></div>
+      <div><b>Recursive CTE</b><br><code>WITH RECURSIVE r AS (anchor UNION ALL recursive part)</code></div>
+      <div><b>Ranking</b><br><code>ROW_NUMBER · RANK · DENSE_RANK · NTILE(n)</code></div>
+      <div><b>Value</b><br><code>LAG · LEAD · FIRST_VALUE · LAST_VALUE</code></div>
+    </div>
+  </section>
+
+  <section id="dataset">
+    <h2>Dataset: Kirana Junction</h2>
+    <p class="lead">Kirana Junction is a small (fictional) retail chain with stores in Delhi, Mumbai and Bengaluru. It has 2 tables: <code>staff</code> (12 rows) and <code>orders</code> (30 rows, January to June 2025). All amounts are in ₹.</p>
+
+    <div class="cols">
+      <div><b>staff</b><br>staff_id, staff_name, role, city, salary (monthly ₹), manager_id (the boss's staff_id, NULL for the Director), join_date</div>
+      <div><b>orders</b><br>order_id, staff_id (who made the sale), customer_name, order_date, category (Grocery / Electronics / Home / Clothing), amount (₹)</div>
+    </div>
+
+    <h3>Setup script – copy, paste in pgAdmin and run</h3>
+    <div class="pre-wrap">
+      <button class="copy" id="copyBtn">Copy SQL</button>
+      <pre id="sqlScript"></pre>
+    </div>
+
+    <h3>staff</h3>
+    <div class="tbl-wrap"><table id="staffTbl"></table></div>
+
+    <h3>orders</h3>
+    <div class="tbl-wrap"><table id="ordersTbl"></table></div>
+  </section>
+
+  <section id="tasks">
+    <h2>The 20 tasks</h2>
+    <div class="filters" id="filters">
+      <button data-f="all" class="on">All</button>
+      <button data-f="basic">Basic</button>
+      <button data-f="inter">Intermediate</button>
+      <button data-f="todo">Not done yet</button>
+    </div>
+    <div id="taskList"></div>
+  </section>
+
+</main>
+
+<footer>CTE &amp; Window Functions practice test · Use the print option of your browser to save it as a PDF (all hints will show in the print).</footer>
+
+<script>
+const staff = [
+  [1,'Suresh Malhotra','Director','Delhi',180000,null,'2017-04-01'],
+  [2,'Priya Kapoor','Store Manager','Delhi',95000,1,'2018-07-10'],
+  [3,'Manoj Tiwari','Store Manager','Mumbai',92000,1,'2019-02-15'],
+  [4,'Kavya Menon','Store Manager','Bengaluru',90000,1,'2019-09-01'],
+  [5,'Rohit Bansal','Sales Associate','Delhi',42000,2,'2021-01-11'],
+  [6,'Simran Kaur','Sales Associate','Delhi',38000,2,'2022-05-20'],
+  [7,'Aditya Patil','Sales Associate','Mumbai',42000,3,'2020-11-03'],
+  [8,'Farhan Qureshi','Sales Associate','Mumbai',35000,3,'2023-03-14'],
+  [9,'Lakshmi Rao','Sales Associate','Bengaluru',45000,4,'2020-06-22'],
+  [10,'Nikhil Jain','Sales Associate','Bengaluru',38000,4,'2023-08-08'],
+  [11,'Tanvi Deshmukh','Trainee','Mumbai',22000,7,'2024-07-01'],
+  [12,'Arun Pillai','Trainee','Bengaluru',22000,9,'2024-09-16'],
+];
+const orders = [
+  [1,5,'Anjali Mishra','2025-01-04','Grocery',3200],[2,7,'Harish Chandra','2025-01-09','Electronics',24500],
+  [3,9,'Deepak Saini','2025-01-15','Home',8700],[4,6,'Ritu Agarwal','2025-01-22','Clothing',5400],
+  [5,8,'Sameer Khan','2025-01-28','Grocery',2100],[6,10,'Pallavi Joshi','2025-02-03','Electronics',31000],
+  [7,5,'Gaurav Sethi','2025-02-08','Home',12600],[8,7,'Anjali Mishra','2025-02-14','Clothing',6800],
+  [9,9,'Harish Chandra','2025-02-19','Grocery',2900],[10,11,'Deepak Saini','2025-02-25','Electronics',18900],
+  [11,6,'Ritu Agarwal','2025-03-02','Grocery',4100],[12,12,'Sameer Khan','2025-03-02','Home',7300],
+  [13,5,'Pallavi Joshi','2025-03-04','Clothing',9200],[14,8,'Gaurav Sethi','2025-03-06','Electronics',27800],
+  [15,9,'Anjali Mishra','2025-03-18','Home',5600],[16,10,'Harish Chandra','2025-03-27','Clothing',4800],
+  [17,7,'Deepak Saini','2025-04-05','Grocery',3600],[18,5,'Ritu Agarwal','2025-04-11','Electronics',22400],
+  [19,11,'Sameer Khan','2025-04-17','Clothing',7900],[20,9,'Pallavi Joshi','2025-04-23','Grocery',3300],
+  [21,6,'Gaurav Sethi','2025-04-29','Home',10200],[22,12,'Anjali Mishra','2025-05-06','Electronics',26700],
+  [23,7,'Harish Chandra','2025-05-12','Home',9400],[24,10,'Deepak Saini','2025-05-19','Clothing',6100],
+  [25,8,'Ritu Agarwal','2025-05-26','Grocery',2700],[26,5,'Sameer Khan','2025-06-02','Electronics',29500],
+  [27,9,'Pallavi Joshi','2025-06-09','Home',11800],[28,6,'Gaurav Sethi','2025-06-15','Clothing',8300],
+  [29,7,'Anjali Mishra','2025-06-21','Grocery',4500],[30,10,'Harish Chandra','2025-06-28','Electronics',19800],
+];
+
+// ---------- SQL script (built from the same data shown in the tables) ----------
+const q = v => v === null ? 'NULL' : typeof v === 'number' ? v : `'${v}'`;
+const sql =
+`-- Kirana Junction dataset (PostgreSQL)
+DROP TABLE IF EXISTS orders, staff CASCADE;
+
+CREATE TABLE staff (
+    staff_id    INT PRIMARY KEY,
+    staff_name  VARCHAR(50) NOT NULL,
+    role        VARCHAR(30),
+    city        VARCHAR(30),
+    salary      NUMERIC(10,2),                      -- monthly salary in INR
+    manager_id  INT REFERENCES staff(staff_id),     -- NULL for the Director
+    join_date   DATE
+);
+
+INSERT INTO staff VALUES
+${staff.map(r => '(' + r.map(q).join(', ') + ')').join(',\n')};
+
+CREATE TABLE orders (
+    order_id      INT PRIMARY KEY,
+    staff_id      INT REFERENCES staff(staff_id),
+    customer_name VARCHAR(50),
+    order_date    DATE,
+    category      VARCHAR(20),
+    amount        NUMERIC(10,2)                     -- order value in INR
+);
+
+INSERT INTO orders VALUES
+${orders.map(r => '(' + r.map(q).join(', ') + ')').join(',\n')};
+
+SELECT * FROM staff;
+SELECT * FROM orders;`;
+document.getElementById('sqlScript').textContent = sql;
+document.getElementById('copyBtn').onclick = async e => {
+  try { await navigator.clipboard.writeText(sql); e.target.textContent = 'Copied ✓'; }
+  catch { const r = document.createRange(); r.selectNodeContents(document.getElementById('sqlScript'));
+          const s = getSelection(); s.removeAllRanges(); s.addRange(r); e.target.textContent = 'Press Ctrl+C'; }
+  setTimeout(() => e.target.textContent = 'Copy SQL', 1800);
+};
+
+const inr = n => '₹' + n.toLocaleString('en-IN');
+function fillTable(id, head, rows, numCols, fmt){
+  const t = document.getElementById(id);
+  t.innerHTML = '<thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr>' + r.map((v,i) => `<td class="${numCols.includes(i)?'num':''}">${v===null?'<span style="color:var(--muted)">NULL</span>':(fmt[i]?fmt[i](v):v)}</td>`).join('') + '</tr>').join('') + '</tbody>';
+}
+fillTable('staffTbl', ['staff_id','staff_name','role','city','salary','manager_id','join_date'], staff, [0,4,5], {4:inr});
+fillTable('ordersTbl', ['order_id','staff_id','customer_name','order_date','category','amount'], orders, [0,1,5], {5:inr});
+
+// ---------- Tasks ----------
+const tasks = [
+ { lvl:'basic', tags:['Simple CTE'],
+   title:'Sales Associates list',
+   q:'Write a CTE called <code>associates</code> that keeps only the staff whose role is <code>Sales Associate</code>. From the CTE, show <code>staff_name</code>, <code>city</code> and <code>salary</code>, with the highest salary on top.',
+   exp:'6 rows. The first row is Lakshmi Rao (₹45,000) and the last row is Farhan Qureshi (₹35,000).',
+   h:['Put a normal <code>SELECT … FROM staff WHERE role = …</code> inside <code>WITH associates AS ( … )</code>.',
+      'The outer query is <code>SELECT staff_name, city, salary FROM associates ORDER BY salary DESC;</code>']},
+ { lvl:'basic', tags:['CTE','GROUP BY','JOIN'],
+   title:'Staff who sold more than ₹50,000',
+   q:'Using a CTE, find each staff member\'s total sales and number of orders. Then show only the staff whose total sales are more than ₹50,000, with their <b>name</b>, total sales and number of orders.',
+   exp:'2 rows: Rohit Bansal (₹76,900, 5 orders) and Nikhil Jain (₹61,700, 4 orders).',
+   h:['Inside the CTE: <code>SELECT staff_id, SUM(amount) AS total_sales, COUNT(*) AS total_orders FROM orders GROUP BY staff_id</code>.',
+      'The name is in the <code>staff</code> table, so JOIN the CTE with <code>staff</code> on <code>staff_id</code> and filter with <code>WHERE total_sales &gt; 50000</code>.']},
+ { lvl:'basic', tags:['CTE','vs Subquery'],
+   title:'Earning more than the company average',
+   q:'Show the staff whose salary is more than the average salary of all staff. Calculate the average inside a CTE (not a subquery), and show the average next to each row as well.',
+   exp:'4 rows (the Director and the 3 Store Managers). The company average is ₹61,750.',
+   h:['CTE: <code>WITH avg_sal AS (SELECT AVG(salary) AS company_avg FROM staff)</code>. It gives you just 1 row.',
+      'Since the CTE has only one row, you can write <code>FROM staff, avg_sal</code> (or use <code>CROSS JOIN</code>) and then <code>WHERE salary &gt; company_avg</code>.']},
+ { lvl:'basic', tags:['Multiple CTEs'],
+   title:'Category share of total sales',
+   q:'Use <b>two CTEs</b>: the first one gives the total sales of each category, and the second one gives the grand total of all sales. Show each category, its total and its <b>% share</b> (rounded to 2 decimals), with the highest share on top.',
+   exp:'4 rows. Electronics: ₹2,00,600 (58.81%), Home: 19.23%, Clothing: 14.22%, Grocery: 7.74%.',
+   h:['Separate the two CTEs with a comma: <code>WITH cat AS (…), grand AS (…)</code>. You write <code>WITH</code> only once.',
+      '% share = <code>ROUND(cat_total * 100.0 / grand_total, 2)</code>. Join the two CTEs with <code>FROM cat, grand</code>.']},
+ { lvl:'basic', tags:['Chained CTEs'],
+   title:'Best month of the year',
+   q:'The first CTE should give the total sales of each month. The second CTE should read from the <b>first CTE</b> and find the highest monthly total. Show only the month(s) with that highest total.',
+   exp:'1 row: June 2025 with ₹73,900.',
+   h:['Month: <code>DATE_TRUNC(\'month\', order_date)</code> or <code>TO_CHAR(order_date, \'YYYY-MM\')</code>. GROUP BY it in the first CTE.',
+      'Second CTE: <code>SELECT MAX(month_total) AS best FROM monthly</code>. In the final query, join both and keep <code>WHERE month_total = best</code>.']},
+ { lvl:'basic', tags:['ROW_NUMBER'],
+   title:'Number each customer\'s orders',
+   q:'For every order, add a column <code>order_no</code> that shows whether it is the customer\'s 1st, 2nd, 3rd… order (going by date). The count should start from 1 again for every customer.',
+   exp:'30 rows. Anjali Mishra\'s orders get numbers 1 to 5 (from 4 Jan to 21 Jun). Every customer starts again at 1.',
+   h:['You need <code>ROW_NUMBER() OVER ( … )</code>.',
+      'Start the count again for every customer with <code>PARTITION BY customer_name</code>, and give the order with <code>ORDER BY order_date</code>.']},
+ { lvl:'basic', tags:['RANK','DENSE_RANK'],
+   title:'RANK vs DENSE_RANK on salary',
+   q:'Show all staff with their salary, and both <code>RANK()</code> and <code>DENSE_RANK()</code> by salary (highest salary = 1). Then write in one line (as a comment) why the two columns are different.',
+   exp:'12 rows. Rohit and Aditya (₹42,000) both get rank 6. After them, Simran and Nikhil get RANK 8 but DENSE_RANK 7. The trainees get RANK 11 and DENSE_RANK 9.',
+   h:['You can have 2 window functions in one SELECT. Just put a comma between them.',
+      'When there is a tie, RANK leaves a gap after it (6, 6, 8) and DENSE_RANK does not (6, 6, 7).']},
+ { lvl:'basic', tags:['CTE','DENSE_RANK','PARTITION BY'],
+   title:'Top 2 earners in each city',
+   q:'Find the top 2 highest-paid staff in <b>each city</b>. Show the city, name, salary and their rank within the city.',
+   exp:'6 rows, 2 per city. Bengaluru: Kavya, Lakshmi · Delhi: Suresh, Priya · Mumbai: Manoj, Aditya.',
+   h:['You can\'t use a window function directly in WHERE. So first calculate the rank inside a CTE.',
+      'In the CTE: <code>DENSE_RANK() OVER (PARTITION BY city ORDER BY salary DESC) AS rnk</code>. Then in the outer query: <code>WHERE rnk &lt;= 2</code>.']},
+ { lvl:'inter', tags:['CTE','ROW_NUMBER'],
+   title:'Latest order of each customer',
+   q:'Show only the <b>most recent order</b> of each customer: customer name, order date, category and amount.',
+   exp:'7 rows, one for each customer. For example, Harish Chandra → 28 Jun 2025, Electronics, ₹19,800 and Ritu Agarwal → 26 May 2025, Grocery, ₹2,700.',
+   h:['This is the same "pick one row from each group" trick we used to remove duplicates in class.',
+      'In a CTE use <code>ROW_NUMBER() OVER (PARTITION BY customer_name ORDER BY order_date DESC) AS rn</code>, and outside keep <code>WHERE rn = 1</code>.']},
+ { lvl:'inter', tags:['SUM OVER','Running total'],
+   title:'Company running total',
+   q:'Show every order with a <code>running_total</code> column: the total of all sales from the first order up to this order, going by date.',
+   exp:'30 rows. The running total goes 3,200 → 27,700 → 36,400 … and ends at ₹3,41,100. Orders 11 and 12 (both on 2 Mar) should get <b>different</b> running totals: ₹1,20,200 and ₹1,27,500.',
+   h:['<code>SUM(amount) OVER (ORDER BY order_date)</code> gives a running total.',
+      'If both 2 Mar orders show 1,27,500, it\'s because orders on the same date are treated as one group. Add a tie-breaker: <code>ORDER BY order_date, order_id</code>.']},
+ { lvl:'inter', tags:['SUM OVER','PARTITION BY'],
+   title:'Running total for each staff member',
+   q:'Show each order with that staff member\'s own running total (it should start again for every staff member). Also show the staff member\'s name.',
+   exp:'30 rows. Rohit Bansal\'s running total goes 3,200 → 15,800 → 25,000 → 47,400 → 76,900.',
+   h:['It\'s the same as Task 10, but add <code>PARTITION BY staff_id</code> inside <code>OVER()</code>.',
+      'For the name, JOIN <code>orders</code> with <code>staff</code>. Window functions run after the JOIN, so this works fine.']},
+ { lvl:'inter', tags:['SUM OVER','No GROUP BY'],
+   title:'Share of each order in its category',
+   q:'Show each order with its category total and the <b>% of the category total</b> that this one order makes up. <b>Don\'t use GROUP BY.</b> Show the highest % first.',
+   exp:'30 rows. The top 3 are: order 7 (Home, ₹12,600 = 19.21%), order 13 (Clothing, 18.97%) and order 27 (Home, 17.99%).',
+   h:['<code>SUM(amount) OVER (PARTITION BY category)</code> puts the category total on every row, and you don\'t lose any rows.',
+      '<code>ROUND(amount * 100.0 / SUM(amount) OVER (PARTITION BY category), 2)</code>. You can use the alias in ORDER BY.']},
+ { lvl:'inter', tags:['AVG OVER','CTE'],
+   title:'Orders above the staff member\'s own average',
+   q:'Find the orders whose amount is more than the <b>average order amount of the staff member who made it</b>. Show the order, the staff name, the amount and that staff member\'s average.',
+   exp:'12 rows. (Count them with <code>SELECT COUNT(*)</code> to check.)',
+   h:['Calculate <code>AVG(amount) OVER (PARTITION BY staff_id) AS staff_avg</code> inside a CTE.',
+      'You can\'t put a window function in WHERE, so filter outside: <code>WHERE amount &gt; staff_avg</code>.']},
+ { lvl:'inter', tags:['CTE','LAG','MoM growth'],
+   title:'Month-on-month growth %',
+   q:'For each month, show the total sales, the previous month\'s total, and the <b>growth %</b> compared to the previous month (rounded to 2 decimals).',
+   exp:'6 rows. Jan has no previous month (NULL). Feb +64.46%, Mar −18.56%, Apr −19.39%, May −5.27%, Jun +64.59%.',
+   h:['CTE 1: monthly totals (the same as Task 5). Then use <code>LAG(month_total) OVER (ORDER BY month)</code>.',
+      'Growth % = <code>(current − previous) * 100.0 / previous</code>. It\'s cleaner to get LAG in a second CTE and then do the maths in the final query.']},
+ { lvl:'inter', tags:['LEAD','Date difference'],
+   title:'Days till the customer comes back',
+   q:'For each order, show the date of the <b>same customer\'s next order</b> and how many days later it came.',
+   exp:'30 rows. Harish Chandra\'s gaps are 41, 36, 46 and 47 days. Each customer\'s last order shows NULL.',
+   h:['<code>LEAD(order_date) OVER (PARTITION BY customer_name ORDER BY order_date)</code>.',
+      'In PostgreSQL, subtracting one DATE from another gives the number of days: <code>next_date - order_date</code>.']},
+ { lvl:'inter', tags:['FIRST_VALUE','LAST_VALUE','Frame'],
+   title:'Lowest and highest paid in each city',
+   q:'For every staff row, show the name of the <b>lowest-paid</b> and the <b>highest-paid</b> person in their city. Use FIRST_VALUE and LAST_VALUE (both with <code>ORDER BY salary</code>). Finally show only one row per city.',
+   exp:'3 rows. Bengaluru: Arun Pillai / Kavya Menon · Delhi: Simran Kaur / Suresh Malhotra · Mumbai: Tanvi Deshmukh / Manoj Tiwari.',
+   h:['If LAST_VALUE just gives back the same row\'s own name, that\'s because the default frame stops at the current row.',
+      'Add <code>ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING</code> to LAST_VALUE. Use <code>SELECT DISTINCT city, …</code> to get one row per city.']},
+ { lvl:'inter', tags:['CTE','NTILE'],
+   title:'Split customers into 3 groups',
+   q:'Find each customer\'s total spend and put the customers into 3 groups using <code>NTILE(3)</code>. Group 1 should have the biggest spenders. Label the groups as <b>Gold</b>, <b>Silver</b> and <b>Bronze</b>.',
+   exp:'7 customers. Gold (3): Harish ₹61,400, Gaurav ₹58,900, Pallavi ₹55,300 · Silver (2): Anjali, Sameer (₹46,800 each) · Bronze (2): Deepak, Ritu.',
+   h:['CTE: total spend per customer using GROUP BY. Then <code>NTILE(3) OVER (ORDER BY total_spend DESC)</code>.',
+      'Use a <code>CASE</code> on the NTILE number to turn 1/2/3 into Gold/Silver/Bronze. 7 rows split as 3 + 2 + 2, because the extra row goes to the first group.']},
+ { lvl:'inter', tags:['AVG OVER','ROWS BETWEEN'],
+   title:'3-order moving average',
+   q:'Show each order with the <b>average of the last 3 orders</b> (this order and the 2 before it, by date). Round it to 2 decimals.',
+   exp:'30 rows. The first 5 values are 3,200.00 · 13,850.00 · 12,133.33 · 12,866.67 · 5,400.00.',
+   h:['You need a frame: <code>ROWS BETWEEN 2 PRECEDING AND CURRENT ROW</code>.',
+      '<code>AVG(amount) OVER (ORDER BY order_date, order_id ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)</code>. The first 2 rows will have fewer than 3 orders to average, and that\'s fine.']},
+ { lvl:'inter', tags:['Recursive CTE','LEFT JOIN'],
+   title:'Daily report with no missing dates',
+   q:'Make a report for <b>1 to 7 March 2025</b> showing every date, the number of orders and the total sales. Dates with no orders must still come in the report with 0. Create the dates using a <b>recursive CTE</b>.',
+   exp:'7 rows. 2 Mar: 2 orders, ₹11,400 · 4 Mar: 1 order, ₹9,200 · 6 Mar: 1 order, ₹27,800. All the other dates show 0 and ₹0.',
+   h:['Anchor: <code>SELECT DATE \'2025-03-01\' AS dt</code>. Recursive part: <code>SELECT (dt + 1)::date FROM dates WHERE dt &lt; \'2025-03-07\'</code>.',
+      'Use <code>dates LEFT JOIN orders ON orders.order_date = dates.dt</code>, then <code>COUNT(order_id)</code> and <code>COALESCE(SUM(amount), 0)</code>, and GROUP BY dt.']},
+ { lvl:'inter', tags:['Recursive CTE','Hierarchy'],
+   title:'Org chart with level and reporting path',
+   q:'Using <code>manager_id</code>, show every staff member with their <b>level</b> (Director = 1) and their full <b>reporting path</b> from the top, like <code>Suresh Malhotra &gt; Manoj Tiwari &gt; Aditya Patil</code>.',
+   exp:'12 rows. Level 1: 1 person, level 2: 3, level 3: 6, level 4: 2. Tanvi\'s path is Suresh Malhotra &gt; Manoj Tiwari &gt; Aditya Patil &gt; Tanvi Deshmukh.',
+   h:['Anchor: the row <code>WHERE manager_id IS NULL</code> with <code>1 AS lvl</code> and <code>staff_name::text AS path</code>.',
+      'Recursive part: <code>JOIN</code> staff with the CTE <code>ON s.manager_id = h.staff_id</code>, and select <code>h.lvl + 1</code> and <code>h.path || \' &gt; \' || s.staff_name</code>.']},
+];
+
+const LS = 'kj-cte-test-v1';
+const state = JSON.parse(localStorage.getItem(LS) || '{}');
+const save = () => localStorage.setItem(LS, JSON.stringify(state));
+const list = document.getElementById('taskList');
+
+tasks.forEach((t, i) => {
+  const n = i + 1, s = state[n] = state[n] || {};
+  const el = document.createElement('article');
+  el.className = 'task'; el.id = 'task-' + n; el.dataset.lvl = t.lvl;
+  el.innerHTML = `
+    <div class="t-head"><span class="t-no">${String(n).padStart(2,'0')}</span><span class="t-title">${t.title}</span></div>
+    <div class="tags"><span class="tag ${t.lvl}">${t.lvl==='basic'?'Basic':'Intermediate'}</span>${t.tags.map(g=>`<span class="tag">${g}</span>`).join('')}</div>
+    <p>${t.q}</p>
+    <p class="expect"><b>Expected output:</b> ${t.exp}</p>
+    <div class="hint-row">${t.h.map((_,k)=>`<button data-k="${k}">Show hint ${k+1}</button>`).join('')}</div>
+    ${t.h.map((h,k)=>`<div class="hint" data-k="${k}"><b>Hint ${k+1}:</b> ${h}</div>`).join('')}
+    <textarea placeholder="Write your query here… (saved in this browser)" spellcheck="false"></textarea>
+    <div class="t-foot"><span class="saved"></span><button class="done-btn">Mark as done</button></div>`;
+  list.appendChild(el);
+
+  el.querySelectorAll('.hint-row button').forEach(b => b.onclick = () => {
+    const h = el.querySelector(`.hint[data-k="${b.dataset.k}"]`);
+    const show = h.classList.toggle('show');
+    b.textContent = (show ? 'Hide' : 'Show') + ' hint ' + (+b.dataset.k + 1);
+  });
+  const ta = el.querySelector('textarea'), saved = el.querySelector('.saved');
+  ta.value = s.sql || '';
+  let tm; ta.oninput = () => { s.sql = ta.value; clearTimeout(tm); tm = setTimeout(() => { save(); saved.textContent = 'Saved'; setTimeout(()=>saved.textContent='',1200); }, 400); };
+  const db = el.querySelector('.done-btn');
+  const paint = () => { el.classList.toggle('done', !!s.done); db.classList.toggle('on', !!s.done); db.textContent = s.done ? 'Done ✓' : 'Mark as done'; };
+  db.onclick = () => { s.done = !s.done; save(); paint(); progress(); applyFilter(); };
+  paint();
+});
+
+function progress(){
+  const d = Object.values(state).filter(s => s.done).length;
+  document.getElementById('pText').textContent = `${d} / 20 done`;
+  document.getElementById('pBar').style.width = (d / 20 * 100) + '%';
+}
+let filter = 'all';
+function applyFilter(){
+  document.querySelectorAll('.task').forEach((el, i) => {
+    const done = state[i+1].done;
+    el.style.display = filter==='all' || filter===el.dataset.lvl || (filter==='todo' && !done) ? '' : 'none';
+  });
+}
+document.querySelectorAll('#filters button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#filters button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); filter = b.dataset.f; applyFilter();
+});
+progress();
+</script>
+</body>
+</html>
