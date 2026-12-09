@@ -202,3 +202,122 @@ select m.month, m.month_sales                           -- final answer: month a
 from monthly m                                          -- CTE monthly used again (reuse)
 join max_month mx on m.month_sales = mx.best;           -- keep only the month whose sales = best
                                                         -- (if two months tie, both will show)
+
+
+
+
+
+-- Top 2 highest paid employees in each department
+
+WITH ranked as (
+	select 
+		emp_name,
+		department,
+		salary,
+		dense_rank() over (
+			partition by department
+			order by salary desc
+		) as rnk
+	from employees
+) 
+select * 
+from ranked 
+where rnk <= 2
+order by department, rnk;
+
+
+
+
+-- Month-on-month (MoM) sales growth
+
+
+with monthly as (
+	select 
+		date_trunc('month', sale_date)::DATE as month,
+		sum(amount) as month_sales
+	from sales
+	group by 1
+	),
+with_prev as (
+	select 
+		month,
+		month_sales,
+		lag(month_sales) over (order by month) as prev_sales
+	from monthly
+)
+select 
+	month,
+	month_sales,
+	prev_sales,
+	round((month_sales - prev_sales) * 100.0 / prev_sales , 2) as growth_pct
+from with_prev
+order by month;
+
+
+
+
+-- Remove duplicates using CTE (bonus)
+
+with dup_check as (
+	select 
+		* , 
+		row_number() over (
+			partition by department, city
+			order by emp_id
+		) as rn
+	from employees
+) 
+select emp_id , emp_name, department, city
+from dup_check
+where rn > 1;
+
+
+-- recusrive cte
+WITH RECURSIVE cte_name AS (
+    SELECT ...                -- 1. ANCHOR: the starting row(s), runs only once
+    UNION ALL                 -- 2. joins anchor + recursive results
+    SELECT ... FROM cte_name  -- 3. RECURSIVE part: uses previous result
+    WHERE <stop condition>    --    stops when no new rows come
+)
+SELECT * FROM cte_name;
+
+
+
+-- print numbers 1-10;
+
+with recursive numbers as (
+	select 1 as n
+	union all
+	select n + 1
+	from numbers 
+	where n < 10
+)
+select * from numbers;
+
+
+
+
+with recursive dates as (
+select DATE '2026-12-1' as dt
+union all
+select (dt + interval '1 day')::DATE
+from dates
+where dt < DATE '2026-12-10'
+)
+select dt,
+to_char(dt , 'Day') as day_name
+from dates;
+
+
+-- find all people under one manager (emp_id=2)
+
+with recursive team as (
+	select emp_id , emp_name,manager_id
+	from employees
+	where manager_id = 2
+	union all
+	select e.emp_id,e.emp_name , e.manager_id
+	from employees e 
+	join team t on e.manager_id = t.emp_id
+)
+select * from team;
