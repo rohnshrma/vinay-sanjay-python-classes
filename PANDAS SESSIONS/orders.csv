@@ -1,0 +1,17 @@
+order_id,order_date,customer_id,city,category,product,quantity,unit_price,discount_pct,status,payment_method
+1001,2026-01-03,C01, gurugram ,Electronics,Mouse,2,500,10,Completed,UPI
+1002,2026-01-05,C02,Delhi,Stationery,Notebook,5,80,,Completed,Cash
+1003,2026-01-07,C01,GURUGRAM,Electronics,Keyboard,1,1200,5,Completed,Card
+1004,2026-01-09,C03,Noida,Home,Bottle,3,300,0,Cancelled,UPI
+1005,2026-01-12,C04,,Stationery,Pen,10,20,0,Completed,UPI
+1006,2026-01-15,C05,Delhi,Electronics,Mouse,two,500,0,Completed,UPI
+1007,2026-02-01,C02,Delhi,Home,Bottle,2,300,10,Completed,UPI
+1008,2026-02-04,C03,Noida,Stationery,Notebook,4,80,0,Returned,Card
+1009,2026-02-07,C06,Faridabad,Home,Mug,2,250,0,Completed,Cash
+1010,2026-02-10,C04,Gurugram,Electronics,Keyboard,1,1200,15,Completed,Card
+1010,2026-02-10,C04,Gurugram,Electronics,Keyboard,1,1200,15,Completed,Card
+1011,not-a-date,C01,Gurugram,Home,Mug,1,250,0,Completed,UPI
+1012,2026-03-02,C03,Noida,Electronics,Mouse,3,500,20,Completed,UPI
+1013,2026-03-04,C02,Delhi,Home,Bottle,1,300,0,Completed,Cash
+1014,2026-03-06,C04,Gurugram,Stationery,Notebook,6,80,0,Completed,Card
+1015,2026-03-08,C01,Gurugram,Home,Mug,2,250,10,Completed,UPI
