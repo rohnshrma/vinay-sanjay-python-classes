@@ -1,0 +1,13 @@
+employee_id,name,city,role,work_mode,joining_date
+E001,Asha,Pune,Data Analyst,Office,2026-01-12
+E002,Kabir,Delhi,HR Executive,Remote,2026-01-31
+E003,Meera,Bengaluru,Senior ANALYST,Hybrid,2026-02-01
+E004,Dev,Pune,Engineer,Field,2026-02-05
+E005,Zoya,Delhi,,Remote,2026-02-10
+E006,Arun,Kochi,Finance analyst,Office,2026-02-28
+E007,Nisha,Chennai,Designer,Hybrid,2026-03-01
+E008,Ishan,Pune,Sales Executive,,2026-03-07
+E009,Fatima,Delhi,Analyst,Remote,2026-03-19
+E010,Neha,Kochi,Manager,Office,2026-03-22
+E011,Ravi,Chennai,Engineer,Hybrid,2026-02-17
+E012,Simran,Bengaluru,HR Executive,Office,2026-02-30
